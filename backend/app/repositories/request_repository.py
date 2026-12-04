@@ -30,7 +30,12 @@ class RequestRepository:
         database_session: Session,
         request_id: int,
     ) -> Request | None:
-        statement = select(Request).where(Request.id == request_id)
+        statement = (
+            select(Request)
+            .where(Request.id == request_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
 
         return database_session.scalar(statement)
 
