@@ -2,10 +2,12 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.types import trimmed
+
 
 class WarehouseCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=120)
-    location: str | None = Field(default=None, max_length=255)
+    name: trimmed(2, 120)
+    location: trimmed(0, 255) | None = None
 
 
 class WarehouseResponse(BaseModel):

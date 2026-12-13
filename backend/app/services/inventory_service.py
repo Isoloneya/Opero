@@ -1,3 +1,4 @@
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.inventory import (
@@ -68,10 +69,24 @@ class InventoryService:
                     quantity=payload.quantity,
                 )
 
-                self.inventory_repository.create_balance(
-                    database_session,
-                    balance,
-                )
+                try:
+                    # SAVEPOINT: якщо паралельний запит уже створив залишок, відкочуємо лише цю вставку.
+                    with database_session.begin_nested():
+                        self.inventory_repository.create_balance(
+                            database_session,
+                            balance,
+                        )
+                except IntegrityError:
+                    balance = self.inventory_repository.get_balance(
+                        database_session,
+                        payload.warehouse_id,
+                        payload.product_id,
+                    )
+
+                    if balance is None:
+                        raise
+
+                    balance.quantity += payload.quantity
 
         movement = StockMovement(
             warehouse_id=payload.warehouse_id,

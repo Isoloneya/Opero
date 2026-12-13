@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Package, PackagePlus, Search, X } from "lucide-react";
 
 import {
+  PRODUCTS_PAGE_SIZE,
   createProduct,
   getProducts,
   type CreateProductPayload,
@@ -26,6 +27,7 @@ function formatQuantity(value: string) {
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [form, setForm] = useState(initialForm);
@@ -35,7 +37,7 @@ export default function ProductsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
 
-  async function loadProducts(currentSearch: string) {
+  async function loadProducts(currentSearch: string, currentPage = page) {
     const token = localStorage.getItem("opero_access_token");
 
     if (!token) {
@@ -43,7 +45,7 @@ export default function ProductsPage() {
     }
 
     try {
-      const response = await getProducts(token, currentSearch);
+      const response = await getProducts(token, currentSearch, currentPage);
       setProducts(response.items);
       setTotal(response.total);
       setErrorMessage("");
@@ -56,8 +58,9 @@ export default function ProductsPage() {
   }
 
   useEffect(() => {
-    void loadProducts(search);
-  }, [search]);
+    void loadProducts(search, page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, page]);
 
   function openForm() {
     setForm(initialForm);
@@ -74,6 +77,7 @@ export default function ProductsPage() {
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
+    setPage(1);
     setSearch(searchInput);
   }
 
@@ -202,6 +206,32 @@ export default function ProductsPage() {
               </tbody>
             </table>
           </div>
+
+          {total > PRODUCTS_PAGE_SIZE ? (
+            <div className="flex items-center justify-between gap-3 border-t border-opero-border px-5 py-3 text-sm text-opero-muted">
+              <span>
+                Сторінка {page} з {Math.ceil(total / PRODUCTS_PAGE_SIZE)}
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((current) => current - 1)}
+                  className="rounded-lg border border-opero-border px-3 py-1.5 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Назад
+                </button>
+                <button
+                  type="button"
+                  disabled={page * PRODUCTS_PAGE_SIZE >= total}
+                  onClick={() => setPage((current) => current + 1)}
+                  className="rounded-lg border border-opero-border px-3 py-1.5 font-semibold transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Далі
+                </button>
+              </div>
+            </div>
+          ) : null}
         </section>
       ) : null}
 

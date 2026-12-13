@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.types import Quantity
+
 from app.models.inventory import StockMovementType
 
 
@@ -10,7 +12,7 @@ class StockMovementCreate(BaseModel):
     warehouse_id: int = Field(gt=0)
     product_id: int = Field(gt=0)
     type: StockMovementType
-    quantity: Decimal = Field(gt=0)
+    quantity: Quantity
 
 
 class StockMovementResponse(BaseModel):

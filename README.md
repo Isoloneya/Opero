@@ -101,6 +101,8 @@ cp .env.example .env
 | DATABASE_URL | рядок підключення до бази даних | sqlite:///./opero.db |
 | SECRET_KEY | секрет для підпису JWT | change-me-to-a-long-random-secret |
 | ACCESS_TOKEN_EXPIRE_MINUTES | строк дії access token у хвилинах | 60 |
+| ALLOW_DEMO_ROLE_REGISTRATION | дозволяє обирати роль під час самореєстрації, зокрема адміністратора. Лише для локальної демонстрації | false |
+| RATE_LIMIT_ENABLED | обмеження спроб входу та реєстрації в межах одного процесу | true |
 | FRONTEND_ORIGIN | адреса frontend-застосунку | http://localhost:3000 |
 
 Для Neon використовується рядок підключення PostgreSQL, отриманий у консолі Neon.

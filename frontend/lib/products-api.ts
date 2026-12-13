@@ -1,4 +1,4 @@
-import type { ApiError } from "@/types/auth";
+import { request } from "@/lib/api-core";
 
 export type Product = {
   id: number;
@@ -24,52 +24,36 @@ export type CreateProductPayload = {
   minimum_stock: number;
 };
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+export const PRODUCTS_PAGE_SIZE = 20;
 
 export async function getProducts(
   token: string,
   search: string,
+  page = 1,
 ): Promise<ProductsPage> {
   const query = new URLSearchParams({
-    page: "1",
-    page_size: "20",
+    page: String(page),
+    page_size: String(PRODUCTS_PAGE_SIZE),
   });
 
   if (search.trim()) {
     query.set("search", search.trim());
   }
 
-  const response = await fetch(`${apiUrl}/products?${query.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  if (!response.ok) {
-    const error = (await response.json()) as ApiError;
-    throw new Error(error.detail ?? "Не вдалося отримати список товарів");
-  }
-
-  return response.json() as Promise<ProductsPage>;
+  return request<ProductsPage>(
+    `/products?${query.toString()}`,
+    { token },
+    "Не вдалося отримати список товарів",
+  );
 }
 
 export async function createProduct(
   token: string,
   payload: CreateProductPayload,
 ): Promise<Product> {
-  const response = await fetch(`${apiUrl}/products`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const error = (await response.json()) as ApiError;
-    throw new Error(error.detail ?? "Не вдалося створити товар");
-  }
-
-  return response.json() as Promise<Product>;
+  return request<Product>(
+    "/products",
+    { method: "POST", token, body: payload },
+    "Не вдалося створити товар",
+  );
 }

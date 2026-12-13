@@ -3,12 +3,14 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.types import trimmed
+
 
 class ProductCreate(BaseModel):
-    sku: str = Field(min_length=1, max_length=64)
-    name: str = Field(min_length=2, max_length=160)
-    unit: str = Field(min_length=1, max_length=20)
-    minimum_stock: Decimal = Field(default=Decimal("0"), ge=0)
+    sku: trimmed(1, 64)
+    name: trimmed(2, 160)
+    unit: trimmed(1, 20)
+    minimum_stock: Decimal = Field(default=Decimal("0"), ge=0, max_digits=12, decimal_places=3)
 
 
 class ProductResponse(BaseModel):

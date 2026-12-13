@@ -2,7 +2,10 @@ from typing import Annotated
 from fastapi import Response
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from sqlalchemy.exc import IntegrityError
+
 from app.api.deps import DatabaseSession, require_roles
+from app.services.audit_log_service import AuditLogService
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import (
@@ -46,7 +49,7 @@ def create_user(
     current_admin: CurrentAdmin,
 ) -> User:
     try:
-        return AuthService().create_user(database_session, payload)
+        return AuthService().create_user(database_session, payload, acting_user_id=current_admin.id)
     except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -76,14 +79,36 @@ def update_user(
             detail="Неможливо деактивувати власний обліковий запис",
         )
 
-    if payload.full_name is not None:
-        user.full_name = payload.full_name.strip()
+    if user.id == current_admin.id and payload.role is not None and payload.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Неможливо змінити власну роль",
+        )
 
-    if payload.role is not None:
+    changes: dict[str, str | int | float] = {}
+
+    if payload.full_name is not None and payload.full_name != user.full_name:
+        user.full_name = payload.full_name
+        changes["full_name"] = payload.full_name
+
+    if payload.role is not None and payload.role != user.role:
+        changes["role"] = f"{user.role.value} -> {payload.role.value}"
         user.role = payload.role
 
-    if payload.is_active is not None:
+    if payload.is_active is not None and payload.is_active != user.is_active:
+        changes["is_active"] = str(payload.is_active).lower()
         user.is_active = payload.is_active
+
+    if changes:
+        # Зміни ролей і доступів — найважливіші події для журналу дій.
+        AuditLogService().record(
+            database_session,
+            user_id=current_admin.id,
+            action="user_updated",
+            entity_type="user",
+            entity_id=user.id,
+            details=changes,
+        )
 
     database_session.commit()
     database_session.refresh(user)
@@ -117,7 +142,24 @@ def delete_user(
             detail="Спершу деактивуй користувача",
         )
 
-    user_repository.delete(database_session, user)
-    database_session.commit()
+    deleted_email = user.email
+
+    try:
+        user_repository.delete(database_session, user)
+        AuditLogService().record(
+            database_session,
+            user_id=current_admin.id,
+            action="user_deleted",
+            entity_type="user",
+            entity_id=user_id,
+            details={"email": deleted_email},
+        )
+        database_session.commit()
+    except IntegrityError as error:
+        database_session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="У користувача є пов'язані записи (заявки, задачі, журнал). Залиште його деактивованим.",
+        ) from error
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

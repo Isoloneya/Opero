@@ -2,12 +2,14 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.types import trimmed
+
 from app.models.task import TaskPriority, TaskStatus
 
 
 class TaskCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=255)
-    description: str | None = Field(default=None, max_length=3000)
+    title: trimmed(1, 255)
+    description: trimmed(0, 3000) | None = None
     priority: TaskPriority = TaskPriority.NORMAL
     due_date: date | None = None
     assigned_to: int = Field(gt=0)

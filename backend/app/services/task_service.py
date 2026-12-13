@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from app.models.request import Request
 from app.models.task import Task, TaskStatus
 from app.models.user import User, UserRole
 from app.repositories.task_repository import TaskRepository
@@ -33,6 +34,9 @@ class TaskService:
 
         if not assigned_user or not assigned_user.is_active:
             raise ValueError("Виконавця не знайдено або його обліковий запис деактивований")
+
+        if payload.request_id is not None and database_session.get(Request, payload.request_id) is None:
+            raise ValueError("Заявку не знайдено")
 
         task = Task(
             title=payload.title,

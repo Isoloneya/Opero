@@ -159,7 +159,7 @@ class RequestService:
 
         request.status = payload.status
         request.decided_by = user_id
-        request.decision_comment = payload.decision_comment
+        request.decision_comment = payload.decision_comment or None
         request.decided_at = datetime.now()
 
         self.audit_log_service.record(

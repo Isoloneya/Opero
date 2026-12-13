@@ -2,6 +2,7 @@ import os
 
 os.environ["SECRET_KEY"] = "test-secret-key"
 os.environ["ALLOW_DEMO_ROLE_REGISTRATION"] = "true"
+os.environ["RATE_LIMIT_ENABLED"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient

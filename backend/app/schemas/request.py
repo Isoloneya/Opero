@@ -3,24 +3,26 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.types import Quantity, trimmed
+
 from app.models.request import RequestStatus, RequestType
 
 
 class RequestItemCreate(BaseModel):
     product_id: int = Field(gt=0)
-    quantity: Decimal = Field(gt=0)
+    quantity: Quantity
 
 
 class RequestCreate(BaseModel):
     type: RequestType
     warehouse_id: int = Field(gt=0)
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: trimmed(1, 2000)
     items: list[RequestItemCreate] = Field(min_length=1)
 
 
 class RequestDecision(BaseModel):
     status: RequestStatus
-    decision_comment: str | None = Field(default=None, max_length=2000)
+    decision_comment: trimmed(0, 2000) | None = None
 
 
 class RequestItemResponse(BaseModel):

@@ -31,11 +31,12 @@ class ProductRepository:
         filters = []
 
         if search:
-            pattern = f"%{search.strip()}%"
+            escaped = search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
             filters.append(
                 or_(
-                    Product.sku.ilike(pattern),
-                    Product.name.ilike(pattern),
+                    Product.sku.ilike(pattern, escape="\\"),
+                    Product.name.ilike(pattern, escape="\\"),
                 )
             )
 

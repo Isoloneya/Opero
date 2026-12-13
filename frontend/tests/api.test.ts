@@ -26,7 +26,7 @@ describe("API client", () => {
     const response = await login("admin@example.com", "password123");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "http://localhost:8000/api/v1/auth/login",
+      "/api/v1/auth/login",
       {
         method: "POST",
         headers: {

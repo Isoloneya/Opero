@@ -1,3 +1,6 @@
+import logging
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.inventory import (
@@ -15,6 +18,12 @@ from app.core.config import get_settings
 from app.api.v1.tasks import router as tasks_router
 
 settings = get_settings()
+
+if settings.allow_demo_role_registration and os.environ.get("VERCEL"):
+    logging.getLogger("uvicorn.error").warning(
+        "ALLOW_DEMO_ROLE_REGISTRATION=true: будь-хто може зареєструватися як адміністратор. "
+        "Вимкніть це для реальних даних."
+    )
 
 app = FastAPI(
     title="Opero API",

@@ -20,7 +20,7 @@ export type CurrentUser = {
 };
 
 export type ApiError = {
-  detail?: string;
+  detail?: string | { msg?: string }[];
 };
 export type UserListItem = {
   id: number;
