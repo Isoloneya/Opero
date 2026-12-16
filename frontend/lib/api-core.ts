@@ -39,6 +39,8 @@ function handleExpiredSession() {
   localStorage.removeItem(TOKEN_KEY);
 
   if (window.location.pathname !== "/login") {
+    // Навмисна жорстка навігація: скидає стан застосунку після завершення сесії; роутера в цьому модулі немає.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/login");
   }
 }

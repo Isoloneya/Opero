@@ -33,8 +33,10 @@ limiter = RateLimiter()
 
 
 def client_ip(request: Request) -> str:
+    # Береться останній елемент X-Forwarded-For: його дописує найближчий довірений проксі (на Vercel заголовок
+    # перезаписується платформою). Перший елемент задає сам клієнт, тож за ним ліміт легко обійти.
     forwarded = request.headers.get("x-forwarded-for", "")
-    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    return forwarded.split(",")[-1].strip() or (request.client.host if request.client else "unknown")
 
 
 def enforce(scope: str, identifier: str, limit: int, window_seconds: int) -> None:

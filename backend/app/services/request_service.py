@@ -214,7 +214,9 @@ class RequestService:
 
         balances = {}
 
-        for product_id, required_quantity in required_quantities.items():
+        # Фіксований порядок блокувань рядків залишків: інакше дві заявки з тими самими товарами в різному порядку
+        # можуть взаємно заблокуватися (deadlock).
+        for product_id, required_quantity in sorted(required_quantities.items()):
             balance = self.inventory_repository.get_balance(
                 database_session,
                 request.warehouse_id,

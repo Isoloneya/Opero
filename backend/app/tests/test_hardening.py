@@ -66,6 +66,20 @@ def test_unknown_email_gets_the_same_error_as_a_wrong_password(client, database_
     assert unknown.json() == wrong.json()
 
 
+def test_register_rate_limit_ignores_client_supplied_forwarded_for(client, throttling):
+    # Клієнт підставляє довільний перший елемент X-Forwarded-For; справжню адресу дописує проксі останньою.
+    def register(index):
+        return client.post(
+            f"{API}/auth/register",
+            json={"full_name": "Spoofer", "email": f"spoof{index}@example.com", "password": "password123"},
+            headers={"X-Forwarded-For": f"203.0.113.{index}, 198.51.100.7"},
+        )
+
+    for index in range(10):
+        assert register(index).status_code == 201
+    assert register(10).status_code == 429
+
+
 def test_login_is_rate_limited_per_email(client, database_session, throttling):
     _user(database_session, "victim@example.com")
     for _ in range(10):
