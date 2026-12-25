@@ -435,7 +435,7 @@ export default function RequestsPage() {
                     ) : null}
                   </div>
 
-                  {canDecide && isPending ? (
+                  {canDecide && isPending && (currentUser?.role === "admin" || request.requested_by !== currentUser?.id) ? (
                     <div className="flex shrink-0 gap-2">
                       <button
                         type="button"
@@ -458,8 +458,7 @@ export default function RequestsPage() {
                     </div>
                   ) : null}
                   {canComplete &&
-                    request.status === "approved" &&
-                    request.type === "issue" ? (
+                    request.status === "approved" ? (
                     <div className="mt-2 flex justify-end xl:mt-0">
                         <button
                         type="button"

@@ -4,6 +4,7 @@ import type {
   CurrentUser,
   UserListItem,
   UsersPage,
+  UserDirectoryItem,
   WarehousesPage,
   CreateWarehousePayload,
   Warehouse,
@@ -58,6 +59,14 @@ export async function getCurrentUser(token: string): Promise<CurrentUser> {
 
 export async function getUsers(token: string): Promise<UsersPage> {
   return requestAllPages<UserListItem>("/users", token, "Не вдалося отримати список користувачів");
+}
+
+export async function getUserDirectory(token: string): Promise<UserDirectoryItem[]> {
+  return request<UserDirectoryItem[]>(
+    "/users/directory",
+    { token },
+    "Не вдалося отримати список виконавців",
+  );
 }
 
 export async function createUser(
@@ -133,9 +142,9 @@ export async function createStockMovement(
 }
 
 export async function getRequests(token: string): Promise<RequestsPage> {
-  return request<RequestsPage>(
-    "/requests?page=1&page_size=50",
-    { token },
+  return requestAllPages<RequestsPage["items"][number]>(
+    "/requests",
+    token,
     "Не вдалося отримати список заявок",
   );
 }
@@ -175,11 +184,7 @@ export async function completeRequest(
 }
 
 export async function getTasks(token: string): Promise<TasksPage> {
-  return request<TasksPage>(
-    "/tasks?page=1&page_size=50",
-    { token },
-    "Не вдалося отримати список задач",
-  );
+  return requestAllPages<TasksPage["items"][number]>("/tasks", token, "Не вдалося отримати список задач");
 }
 
 export async function createTask(

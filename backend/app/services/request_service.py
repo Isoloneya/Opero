@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from app.models.inventory import StockMovement, StockMovementType
+from app.models.inventory import InventoryBalance, StockMovement, StockMovementType
 from app.models.request import Request, RequestItem, RequestStatus, RequestType
 from app.models.user import User, UserRole
 from app.repositories.inventory_repository import InventoryRepository
@@ -157,6 +157,11 @@ class RequestService:
         if payload.status == RequestStatus.REJECTED and not payload.decision_comment:
             raise ValueError("Для відхиленої заявки вкажи причину")
 
+        decider = database_session.get(User, user_id)
+
+        if request.requested_by == user_id and decider.role != UserRole.ADMIN:
+            raise ValueError("Не можна приймати рішення щодо власної заявки")
+
         request.status = payload.status
         request.decided_by = user_id
         request.decision_comment = payload.decision_comment or None
@@ -183,7 +188,7 @@ class RequestService:
 
         return self._to_response(request, request_items)
 
-    def complete_issue_request(
+    def complete_request(
         self,
         database_session: Session,
         request_id: int,
@@ -193,9 +198,6 @@ class RequestService:
 
         if not request:
             raise ValueError("Заявку не знайдено")
-
-        if request.type != RequestType.ISSUE:
-            raise ValueError("Виконати через склад можна лише заявку на видачу")
 
         if request.status != RequestStatus.APPROVED:
             raise ValueError("Виконати можна лише погоджену заявку")
@@ -212,6 +214,8 @@ class RequestService:
                 required_quantities.get(item.product_id, Decimal("0")) + item.quantity
             )
 
+        is_issue = request.type == RequestType.ISSUE
+        movement_type = StockMovementType.ISSUE if is_issue else StockMovementType.RECEIPT
         balances = {}
 
         for product_id, required_quantity in sorted(required_quantities.items()):
@@ -221,21 +225,31 @@ class RequestService:
                 product_id,
             )
 
-            if not balance or balance.quantity < required_quantity:
+            if is_issue and (not balance or balance.quantity < required_quantity):
                 raise ValueError("Недостатньо товару на складі для виконання заявки")
+
+            if not balance:
+                balance = self.inventory_repository.create_balance(
+                    database_session,
+                    InventoryBalance(
+                        warehouse_id=request.warehouse_id,
+                        product_id=product_id,
+                        quantity=Decimal("0"),
+                    ),
+                )
 
             balances[product_id] = balance
 
         for item in request_items:
             balance = balances[item.product_id]
-            balance.quantity -= item.quantity
+            balance.quantity += -item.quantity if is_issue else item.quantity
 
             created_movement = self.inventory_repository.create_movement(
                 database_session,
                 StockMovement(
                     warehouse_id=request.warehouse_id,
                     product_id=item.product_id,
-                    type=StockMovementType.ISSUE,
+                    type=movement_type,
                     quantity=item.quantity,
                     created_by=user_id,
                 ),
@@ -248,7 +262,7 @@ class RequestService:
                 entity_type="stock_movement",
                 entity_id=created_movement.id,
                 details={
-                    "type": StockMovementType.ISSUE.value,
+                    "type": movement_type.value,
                     "warehouse_id": request.warehouse_id,
                     "product_id": item.product_id,
                     "quantity": float(item.quantity),

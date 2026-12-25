@@ -15,10 +15,10 @@ import {
   getProducts,
   getRequests,
   getTasks,
-  getUsers,
+  getUserDirectory,
   getWarehouses,
 } from "@/lib/api";
-import type { CurrentUser, UserListItem, Warehouse } from "@/types/auth";
+import type { CurrentUser, UserDirectoryItem, Warehouse } from "@/types/auth";
 import type { InventoryBalance, ProductListItem } from "@/types/inventory";
 import type { RequestData } from "@/types/request";
 import type { TaskData } from "@/types/task";
@@ -59,7 +59,7 @@ function dueDateLabel(value: string | null) {
 export default function DashboardPage() {
   const [requests, setRequests] = useState<RequestData[]>([]);
   const [tasks, setTasks] = useState<TaskData[]>([]);
-  const [users, setUsers] = useState<UserListItem[]>([]);
+  const [users, setUsers] = useState<UserDirectoryItem[]>([]);
   const [products, setProducts] = useState<ProductListItem[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [balances, setBalances] = useState<InventoryBalance[]>([]);
@@ -118,11 +118,11 @@ export default function DashboardPage() {
     setErrorMessage("");
 
     try {
-      const [requestsPage, tasksPage, usersPage, productsPage, warehousesPage, user] =
+      const [requestsPage, tasksPage, directory, productsPage, warehousesPage, user] =
         await Promise.all([
           getRequests(token),
           getTasks(token),
-          getUsers(token),
+          getUserDirectory(token),
           getProducts(token),
           getWarehouses(token),
           getCurrentUser(token),
@@ -136,7 +136,7 @@ export default function DashboardPage() {
 
       setRequests(requestsPage.items);
       setTasks(tasksPage.items);
-      setUsers(usersPage.items);
+      setUsers(directory);
       setProducts(productsPage.items);
       setWarehouses(warehousesPage.items);
       setBalances(warehouseBalances.flat());

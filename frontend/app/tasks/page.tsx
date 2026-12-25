@@ -16,10 +16,10 @@ import {
   createTask,
   getCurrentUser,
   getTasks,
-  getUsers,
+  getUserDirectory,
   updateTaskStatus,
 } from "@/lib/api";
-import type { CurrentUser, UserListItem } from "@/types/auth";
+import type { CurrentUser, UserDirectoryItem } from "@/types/auth";
 import type {
   TaskData,
   TaskPriority,
@@ -63,7 +63,7 @@ function formatDate(value: string) {
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<TaskData[]>([]);
-  const [users, setUsers] = useState<UserListItem[]>([]);
+  const [users, setUsers] = useState<UserDirectoryItem[]>([]);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -110,14 +110,14 @@ export default function TasksPage() {
     setErrorMessage("");
 
     try {
-      const [tasksPage, usersPage, user] = await Promise.all([
+      const [tasksPage, directory, user] = await Promise.all([
         getTasks(token),
-        getUsers(token),
+        getUserDirectory(token),
         getCurrentUser(token),
       ]);
 
       setTasks(tasksPage.items);
-      setUsers(usersPage.items.filter((item) => item.is_active));
+      setUsers(directory.filter((item) => item.is_active));
       setCurrentUser(user);
     } catch (error) {
       setErrorMessage(

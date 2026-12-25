@@ -83,13 +83,13 @@ def decide_request(
 
 
 @router.post("/{request_id}/complete", response_model=RequestResponse)
-def complete_issue_request(
+def complete_request(
     request_id: int,
     database_session: DatabaseSession,
     current_executor: CurrentExecutor,
 ) -> RequestResponse:
     try:
-        return RequestService().complete_issue_request(
+        return RequestService().complete_request(
             database_session,
             request_id,
             current_executor.id,

@@ -64,3 +64,4 @@ export type CreateWarehousePayload = {
   location: string;
 };
 
+export type UserDirectoryItem = Pick<UserListItem, "id" | "full_name" | "role" | "is_active">;

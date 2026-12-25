@@ -27,6 +27,15 @@ class UserResponse(BaseModel):
     role: UserRole
     is_active: bool
 
+class UserDirectoryItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    role: UserRole
+    is_active: bool
+
+
 class UsersPageResponse(BaseModel):
     items: list[UserResponse]
     total: int

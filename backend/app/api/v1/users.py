@@ -4,12 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from sqlalchemy.exc import IntegrityError
 
-from app.api.deps import DatabaseSession, require_roles
+from app.api.deps import DatabaseSession, get_current_user, require_roles
 from app.services.audit_log_service import AuditLogService
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
+from sqlalchemy import select
+
 from app.schemas.user import (
     UserCreate,
+    UserDirectoryItem,
     UserResponse,
     UserUpdate,
     UsersPageResponse,
@@ -19,6 +22,15 @@ from app.services.auth_service import AuthService
 router = APIRouter(prefix="/users", tags=["users"])
 
 CurrentAdmin = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+@router.get("/directory", response_model=list[UserDirectoryItem])
+def get_user_directory(
+    database_session: DatabaseSession,
+    current_user: CurrentUser,
+) -> list[User]:
+    return list(database_session.scalars(select(User).order_by(User.full_name, User.id)))
 
 
 @router.get("", response_model=UsersPageResponse)
